@@ -4,11 +4,12 @@ import ca.yorku.cmg.lob.stockexchange.StockExchange;
 import ca.yorku.cmg.lob.stockexchange.events.Event;
 import ca.yorku.cmg.lob.stockexchange.events.NewsBoard;
 import ca.yorku.cmg.lob.trader.Trader;
+import ca.yorku.cmg.lob.stockexchange.tradingagent.INewsObserver;
 
 /**
  * An trading agent that receives news and reacts by submitting ask or bid orders.
  */
-public abstract class TradingAgent {
+public abstract class TradingAgent implements INewsObserver {
 	protected Trader t;
 	protected StockExchange exc;
 	protected NewsBoard news;
@@ -56,7 +57,15 @@ public abstract class TradingAgent {
 		}
 
 	}
-	
+
+    public void update(Event e) {
+        String tkr = e.getSecrity().getTicker();
+        int pos = exc.getAccounts().getTraderAccount(t).getPosition(tkr);
+        if (pos > 0) {
+            int price = exc.getPrice(tkr);
+            actOnEvent(e, pos, price);
+        }
+    }
 	
 	/**
 	 * Act in response to a news {@linkplain Event}. Exact reaction strategy to be implemented by specialized agents.
@@ -65,8 +74,8 @@ public abstract class TradingAgent {
 	 * @param price The current price of the relevant ticker. 
 	 */
 	protected abstract void actOnEvent(Event e, int pos, int price);
-	
-	
-	
+
+
+
 
 }

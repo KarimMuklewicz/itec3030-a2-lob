@@ -7,19 +7,24 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.*;
 
 import ca.yorku.cmg.lob.security.Security;
 import ca.yorku.cmg.lob.security.SecurityList;
+import ca.yorku.cmg.lob.stockexchange.tradingagent.INewsObserver;
+
 
 /**
  * A NewsBoard object generates and shares financial/economic events that affect specific securities 
  */
-public class NewsBoard {
+public class NewsBoard implements INewsPublisher {
 
 	//Events are queued ordered by time
 	PriorityQueue<Event> eventQueue = new PriorityQueue<>((e1, e2) -> Long.compare(e1.getTime(), e2.getTime()));
 
-	SecurityList securities;
+    private Map<String, List<INewsObserver>> subscribers = new HashMap<>();
+
+    SecurityList securities;
 	
 	public NewsBoard(SecurityList x) {
 		this.securities = x;
@@ -110,14 +115,37 @@ public class NewsBoard {
 		}
 		return (e);
 	}
-	
-	
-	/**
+
+    public void register(String ticker, INewsObserver observer) {
+        subscribers.computeIfAbsent(ticker, k -> new ArrayList<>()).add(observer);
+    }
+
+    public void notifyObservers(Event e) {
+        String ticker = e.getSecrity().getTicker(); // keep this exact spelling
+        List<INewsObserver> list = subscribers.get(ticker);
+        if (list != null) {
+            for (INewsObserver obs : list) {
+                obs.update(e);
+            }
+        }
+        List<INewsObserver> all = subscribers.get("*");
+        if (all != null) {
+            for (INewsObserver obs : all) {
+                obs.update(e);
+            }
+        }
+    }
+
+    /**
 	 * Stub for the observer part. Runs the entire queue of events and sends notifications to registered trading agents.   
 	 */
-	public void runEventsList() {
+    public void runEventsList() {
+        while (!eventQueue.isEmpty()) {
+            Event e = eventQueue.poll();
+            notifyObservers(e);
+        }
+    }
 
-	}
 	
 	
 	
