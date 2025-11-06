@@ -14,9 +14,7 @@ import ca.yorku.cmg.lob.orderbook.Trade;
 import ca.yorku.cmg.lob.security.Security;
 import ca.yorku.cmg.lob.security.SecurityList;
 import ca.yorku.cmg.lob.stockexchange.events.NewsBoard;
-import ca.yorku.cmg.lob.stockexchange.tradingagent.TradingAgent;
-import ca.yorku.cmg.lob.stockexchange.tradingagent.TradingAgentAggressive;
-import ca.yorku.cmg.lob.stockexchange.tradingagent.TradingAgentConservative;
+import ca.yorku.cmg.lob.stockexchange.tradingagent.*;
 import ca.yorku.cmg.lob.trader.Trader;
 import ca.yorku.cmg.lob.trader.TraderInstitutional;
 import ca.yorku.cmg.lob.trader.TraderRetail;
@@ -34,7 +32,8 @@ public class StockExchange {
 		private AccountsList accounts = new AccountsList();
 		private ArrayList<Trade> tradesLog = new ArrayList<Trade>();
 		private ArrayList<TradingAgent> traders = new ArrayList<TradingAgent>();
-		
+		private TradingAgent agent;
+
 		private ArrayList<IOrder> log = new ArrayList<>();
 		
 		private Map<String, Integer> prices = new HashMap<String, Integer>();
@@ -183,12 +182,13 @@ public class StockExchange {
 	                    } else {
 	                    	accounts.addAccount(new AccountPro(t,initBalance));
 	                    }
-	                    if (tradingStyle.equals("Conservative")) {
-	                    	traders.add(new TradingAgentConservative(t,this,newsDesk));
-	                    } else {
-	                    	traders.add(new TradingAgentAggressive(t,this,newsDesk));
-	                    }
-	                    
+                        AbstractTradingAgentFactory factory = new TradingAgentFactory();
+                        TradingAgent agent = factory.createAgent(traderType, tradingStyle, t, this, newsDesk);
+
+                        traders.add(agent);
+
+                        newsDesk.register("*", agent);
+
 	                } else {
 	                    System.err.println("Skipping malformed line (two few attributes): " + line);
 	                }
@@ -367,7 +367,7 @@ public class StockExchange {
 	    /**
 	     * Retrieves the list of accounts managed by the exchange.
 	     * 
-	     * @return the {@linkplain ca.yorku.cmg.lob.exchange.AccountsList} object
+	     * @return the {@linkplain ca.yorku.cmg.lob.stockexchange.AccountsList} object
 	     */
 		public AccountsList getAccounts() {
 			return accounts;
